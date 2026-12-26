@@ -1,17 +1,757 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>OpenMotion2D / Jump study</title>
-<style>body{background:#101820;color:#f0ede4;font:18px system-ui;margin:9vh auto;width:min(92%,850px)}small{color:#7eeac4;letter-spacing:3px}h1{font-size:clamp(32px,6vw,60px);margin:14px 0}canvas{width:100%;background:#1c2935;border-radius:20px;margin:20px 0}button,select{font:inherit;background:#88ebca;color:#101820;border:none;border-radius:8px;padding:8px 18px}input{width:40%;accent-color:#88ebca}</style>
-<small>OPENMOTION2D / 01</small><h1>One jump, two rhythms.</h1>Compare linear motion with anticipation, stretch and recovery.
-<canvas width=800 height=360></canvas><button id="toggle">Pause</button> <input aria-label="Cycle position" type=range min=0 max=1000 value=0> <select aria-label="Speed"><option value=.25>¼×</option><option value=.5>½×</option><option selected value=1>1×</option></select>
-<script src="motion.js"></script><script>
-const c=document.querySelector('canvas').getContext('2d'), slider=document.querySelector('input'), speed=document.querySelector('select'), btn=document.querySelector('button');
-let t=0,last=performance.now(),playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-function play(on){playing=on;btn.textContent=on?'Pause':'Play'}play(playing);
-btn.onclick=()=>play(!playing);slider.oninput=()=>{play(false);t=slider.value/1000};
-function oval(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
-function frame(now){
- if(playing){t=(t+(now-last)*speed.value/2000)%1;slider.value=t*1000}last=now;c.clearRect(0,0,800,360);
- for(const x of [200,600]){
- const lively=x===600, m=lively?Motion.jump(t):{height:118*(1-Math.abs(2*t-1)),sx:1,sy:1,eye:1};
- oval(x,268,54-m.height/5,7,'#0e161e');c.save();c.translate(x,266-m.height);c.scale(m.sx,m.sy);oval(0,-46,48,46,lively?'#88ebca':'#ffb476');
- for(const i of [-16,16])oval(i,-51,5,9*m.eye,'#101820');c.beginPath();c.arc(0,-40,11,.35,Math.PI-.35);c.lineWidth=3;c.strokeStyle='#101820';c.stroke();c.restore();c.fillStyle='#eee';c.font='22px system-ui';c.textAlign='center';c.fillText(lively?'Expressive':'Linear',x,320)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>OpenMotion2D • Motion studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 4vw 30px;
+      max-width: 1370px;
+      background: #f7f7f3;
+      color: #242339;
+      font:
+        14px Arial,
+        sans-serif;
+    }
+    header,
+    footer,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 86px;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -1px;
+    }
+    .logo {
+      background: #242339;
+      border-radius: 12px;
+      padding: 7px;
+    }
+    small,
+    output,
+    span {
+      font: 12px monospace;
+    }
+    small {
+      color: #696878;
+    }
+    button,
+    select {
+      cursor: pointer;
+      border: 1px solid #dcdbe2;
+      background: white;
+      color: inherit;
+      font: 600 13px Arial;
+      padding: 11px 14px;
+      border-radius: 9px;
+    }
+    button:hover,
+    select:hover {
+      border-color: #68657b;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    .push {
+      margin-left: auto;
+    }
+    .dark,
+    button[aria-pressed="true"] {
+      background: #242339;
+      color: white;
+      border-color: #242339;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 315px;
+      gap: 18px;
+    }
+    article,
+    aside,
+    dialog {
+      border: 1px solid #dedde4;
+      border-radius: 19px;
+      background: white;
+      overflow: hidden;
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .stage {
+      background:
+        radial-gradient(#bcb5de 1px, transparent 1px) center/21px 21px,
+        #e6e2fc;
+      display: grid;
+      place-items: center;
+      position: relative;
+      flex: 1;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      max-height: 62vh;
+      object-fit: contain;
+    }
+    .tag {
+      position: absolute;
+      top: 17px;
+      left: 17px;
+      padding: 8px 11px;
+      background: #ffffffc9;
+      border-radius: 7px;
+      font: 11px monospace;
+      letter-spacing: 1px;
+    }
+    footer {
+      padding: 18px 20px;
+      flex-wrap: wrap;
+    }
+    footer button {
+      min-width: 38px;
+      padding: 10px;
+    }
+    footer input {
+      flex: 1;
+      min-width: 80px;
+    }
+    aside {
+      padding: 22px;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.6px;
+      margin: 0;
+    }
+    h3 {
+      font: bold 11px monospace;
+      letter-spacing: 1.6px;
+      color: #68667c;
+      margin: 22px 0 11px;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    #faces {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    nav button {
+      padding: 10px 3px;
+      font-size: 12px;
+    }
+    #faces svg {
+      display: block;
+      margin: 0 auto 5px;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    output {
+      float: right;
+    }
+    input {
+      width: 100%;
+      accent-color: #51429b;
+      margin: 8px 0 0;
+      cursor: pointer;
+    }
+    footer input {
+      margin: 0;
+    }
+    #reset {
+      border: none;
+      padding: 6px;
+      color: #63569d;
+    }
+    #compare {
+      background: transparent;
+      border: none;
+      text-decoration: underline;
+    }
+    dialog {
+      max-width: min(92vw, 570px);
+      padding: 24px;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #15142e66;
+    }
+    textarea {
+      width: 100%;
+      height: 220px;
+      background: #242339;
+      color: #acf8db;
+      padding: 15px;
+      border-radius: 10px;
+      margin: 10px 0;
+    }
+    .row {
+      flex-wrap: wrap;
+    }
+    p {
+      line-height: 1.5;
+    }
+    a {
+      color: inherit;
+    }
+    @media (max-width: 850px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 16px 0;
+      }
+      header small {
+        display: none;
+      }
+      header strong {
+        font-size: 17px;
+      }
+      header button {
+        padding: 9px;
+      }
+      footer {
+        gap: 5px;
+        padding: 10px;
+      }
+      footer select {
+        padding: 9px 4px;
+      }
+      .tag {
+        top: 7px;
+        left: 7px;
+        font-size: 9px;
+      }
+      #faces {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+  <header>
+    <svg class="logo" width="38" height="38" viewBox="0 0 24 24">
+      <path
+        d="M3 16L9 6L14 17L21 6"
+        fill="none"
+        stroke="#68e1be"
+        stroke-width="5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      /></svg
+    ><strong>OpenMotion2D</strong><small>v0.2.0</small
+    ><button class="push" id="code">&lt;/&gt; Code</button
+    ><button id="export" class="dark">Export ↓</button>
+  </header>
+  <main>
+    <article>
+      <div class="stage">
+        <div class="tag" id="tag"></div>
+        <canvas width="1200" height="780" aria-label="Animated robot"></canvas>
+      </div>
+      <footer>
+        <button id="prev" aria-label="Previous frame">❮</button
+        ><button id="play" class="dark"></button
+        ><button id="next" aria-label="Next frame">❯</button>
+        <input
+          id="time"
+          type="range"
+          min="0"
+          max="119"
+          aria-label="Frame"
+        /><span id="counter"></span>
+        <select id="speed" aria-label="Playback speed">
+          <option value=".25">¼×</option>
+          <option value=".5">½×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </footer>
+    </article>
+    <aside>
+      <div class="row">
+        <h2>Character</h2>
+        <button class="push" id="reset">Reset ↺</button>
+      </div>
+      <h3>MOTION</h3>
+      <nav id="actions"></nav>
+      <h3>EXPRESSION</h3>
+      <nav id="faces"></nav>
+      <div id="controls"></div>
+    </aside>
+  </main>
+  <div class="row">
+    <small>120 frames · 2 seconds at 1×</small
+    ><button class="push" id="compare">Compare jumps ↗</button>
+  </div>
+  <dialog>
+    <div class="row">
+      <h2 id="title"></h2>
+      <button class="push" id="close">Close</button>
+    </div>
+    <div id="body"></div>
+  </dialog>
+  <script id="engine">
+const Motion = (() => {
+  const linear = (x) => x;
+  const smooth = (x) => x * x * (3 - 2 * x);
+  function track(keys, ease = smooth) {
+    if (
+      !keys.length ||
+      keys.some(
+        ([t, v], i) =>
+          !Number.isFinite(t) ||
+          !Number.isFinite(v) ||
+          (i && t <= keys[i - 1][0]),
+      )
+    )
+      throw Error("Expected increasing numeric keyframes");
+    const frames = keys.map(([t, v]) => [t, v]);
+    return (time) => {
+      if (!Number.isFinite(time)) throw Error("Invalid time");
+      if (time <= frames[0][0]) return frames[0][1];
+      for (let i = 1; i < frames.length; i++) {
+        const [a, x] = frames[i - 1],
+          [b, y] = frames[i];
+        if (time <= b) return x + (y - x) * ease((time - a) / (b - a));
+      }
+      return frames.at(-1)[1];
+    };
+  }
+  const lift = track([
+    [0, 0],
+    [0.22, 0],
+    [0.5, 118],
+    [0.78, 0],
+    [0.86, 10],
+    [0.94, 0],
+  ]);
+  const stretch = track([
+    [0, 1],
+    [0.18, 0.69],
+    [0.27, 1.28],
+    [0.5, 0.98],
+    [0.75, 1.2],
+    [0.79, 0.65],
+    [0.87, 1.09],
+    [1, 1],
+  ]);
+  function jump(t) {
+    const p = t - Math.floor(t),
+      sy = stretch(p) * (1 + 0.025 * Math.sin(2 * Math.PI * p));
+    return {
+      height: lift(p),
+      sx: 1 / sy,
+      sy,
+      eye: Math.min(1, 0.06 + Math.abs(p - 0.12) * 35),
+    };
+  }
+  const defaults = {
+    action: "Walk",
+    emotion: "Happy",
+    speed: 1,
+    intensity: 1,
+    gravity: 1,
+    bounce: 0.7,
+  };
+  // Mouth curvature, eye height, brow angle, open mouth, head tilt.
+  const faces = {
+    Calm: [2, 10, 0, 0, 0],
+    Happy: [15, 9, 0, 0, 0.07],
+    Sad: [-10, 7, 5, 0, -0.12],
+    Angry: [-5, 6, -7, 0, 0],
+    Scared: [-4, 12, 4, 6, -0.06],
+    Surprised: [0, 14, 0, 10, 0.1],
+  };
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const face = (o) => mix(faces.Calm, faces[o.emotion], o.intensity);
+  function pose(t, o) {
+    const p = t - Math.floor(t),
+      a = p * 2 * Math.PI,
+      breath = Math.sin(a);
+    const run = o.action === "Run",
+      gait = run ? 1 : o.action === "Walk" ? 0.62 : 0;
+    const stride = gait * breath,
+      air = o.action === "Jump";
+    const j = jump(p),
+      k = air ? o.bounce : 0;
+    const height = air
+      ? j.height / Math.sqrt(o.gravity)
+      : gait * (run ? 22 : 9) * breath ** 2;
+    const sy = 1 + k * (j.sy - 1) + 0.012 * breath;
+    return {
+      height,
+      sy,
+      stride,
+      gait,
+      step: gait * Math.cos(a),
+      reach: air ? height / 120 : 0,
+      sway: Math.sin(a - 0.45) * 0.045,
+      blink: Math.min(1, 0.05 + Math.abs(p - 0.14) * 28),
+    };
+  }
+  function draw(canvas, t, options = {}, expression) {
+    const o = { ...defaults, ...options },
+      c = canvas.getContext("2d");
+    const ink = "#242339",
+      mint = "#68e1be",
+      white = "#fffdf6",
+      orange = "#ff7653";
+    const m = pose(t, o),
+      [smile, eye, brow, mouth, tilt] = expression || face(o);
+    function paint(fill, w = 4, line = ink) {
+      c.fillStyle = fill;
+      c.fill();
+      if (w) {
+        c.lineWidth = w;
+        c.strokeStyle = line;
+        c.stroke();
+      }
+    }
+    function oval(x, y, w, h, color, line = 0) {
+      c.beginPath();
+      c.ellipse(x, y, w, h, 0, 0, 7);
+      paint(color, line);
+    }
+    function box(x, y, w, h, r, color, line = 4) {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      paint(color, line);
+    }
+    function bar(x, y, X, Y, w, color) {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(X, Y);
+      c.strokeStyle = color;
+      c.lineWidth = w;
+      c.stroke();
+    }
+    c.save();
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.scale(canvas.width / 800, canvas.height / 520);
+    c.lineCap = "round";
+    if (o.action === "Compare") {
+      for (const x of [215, 585]) {
+        const v =
+          x === 585
+            ? jump(t)
+            : { height: 118 * (1 - Math.abs(2 * (t % 1) - 1)), sy: 1, eye: 1 };
+        oval(x, 365, 65 - v.height * 0.2, 9, "#29254922");
+        c.save();
+        c.translate(x, 365 - v.height);
+        c.scale(1 / v.sy, v.sy);
+        oval(0, -55, 55, 55, x === 585 ? mint : orange, 4);
+        for (const s of [-1, 1]) oval(19 * s, -60, 5, 10 * v.eye, ink);
+        bar(-8, -39, 8, -39, 4, ink);
+        c.restore();
+        c.fillStyle = ink;
+        c.font = "bold 22px sans-serif";
+        c.textAlign = "center";
+        c.fillText(x === 585 ? "Expressive" : "Linear", x, 415);
+      }
+      c.restore();
+      return;
+    }
+    oval(400, 435, 118 - m.height * 0.32, 14, "#32305522");
+    c.translate(400, 434 - 0.76 * m.height);
+    c.scale(0.79 / m.sy, 0.79 * m.sy);
+    // Two segments per limb. The planted foot compensates for torso lift.
+    for (const s of [-1, 1]) {
+      const x = s * (45 + 17 * m.stride + 12 * m.reach) + 17 * m.gait;
+      const y =
+        -16 +
+        m.height * (m.gait ? 1 : 0) -
+        Math.max(0, s * m.step) * 55 -
+        19 * m.reach;
+      const knee = (x + s * 24) / 2 + 22 * m.gait;
+      bar(s * 24, -93, knee, -55, 26, ink);
+      bar(knee, -55, x, y, 23, ink);
+      oval(knee, -55, 11, 11, "#62617c", 4);
+      box(x - 21, y - 13, 53, 28, 12, orange);
+      box(x - 23, y + 5, 57, 11, 5, white, 3);
+    }
+    c.translate(0, -137);
+    c.rotate(m.sway);
+    for (const s of [-1, 1]) {
+      const ax = s * (71 + 40 * m.reach) - m.stride * 42,
+        ay = 15 - 54 * m.reach;
+      const hx = ax + s * 8 - 34 * m.stride,
+        hy = ay + 35 - 60 * m.reach - 38 * Math.abs(m.stride);
+      bar(s * 42, -15, ax, ay, 23, ink);
+      bar(ax, ay, hx, hy, 21, ink);
+      oval(ax, ay, 10, 10, "#79788b", 3);
+      oval(hx, hy, 18, 19, white, 4);
+      oval(hx - s * 13, hy - 5, 7, 8, white, 3);
+    }
+    box(-53, -52, 106, 108, 33, mint);
+    box(-38, -13, 76, 51, 16, white, 3);
+    box(-19, 3, 38, 17, 5, ink, 0);
+    for (let i = 0; i < 3; i++) box(-15 + i * 11, 7, 8, 9, 2, orange, 0);
+    c.translate(0, -102);
+    c.rotate(tilt + 1.4 * m.sway);
+    bar(0, -54, 140 * m.sway, -88, 7, ink);
+    oval(140 * m.sway, -89, 12, 12, orange, 4);
+    for (const s of [-1, 1]) box(s * 95 - 13, -15, 26, 55, 12, orange);
+    box(-96, -63, 192, 132, 46, mint);
+    box(-84, -55, 168, 16, 8, "#a4f6dd", 0);
+    box(-81, -44, 162, 100, 36, ink);
+    for (const s of [-1, 1]) {
+      const x = s * 36;
+      oval(x, 4, 7, eye * m.blink, white);
+      bar(x - s * 10, -18 - brow, x + s * 10, -18 + brow, 4, white);
+      box(s * 53 - 9, 21, 18, 6, 3, orange, 0);
+    }
+    if (mouth > 1) oval(0, 24, mouth * 0.8, mouth, white);
+    else {
+      c.beginPath();
+      c.moveTo(-14, 21);
+      c.quadraticCurveTo(0, 21 + smile, 14, 21);
+      c.strokeStyle = white;
+      c.lineWidth = 5;
+      c.stroke();
+    }
+    c.restore();
+  }
+  function play(canvas, options = {}) {
+    const o = { ...defaults, ...options },
+      start = performance.now();
+    let id;
+    function frame(now) {
+      draw(canvas, ((now - start) * o.speed) / 2000, o);
+      id = requestAnimationFrame(frame);
+    }
+    frame(start);
+    return () => cancelAnimationFrame(id);
+  }
+  return {
+    linear,
+    smooth,
+    track,
+    jump,
+    defaults,
+    faces,
+    face,
+    mix,
+    pose,
+    draw,
+    play,
+  };
+})();
+if (typeof module !== "undefined") module.exports = Motion;
+
 </script>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      canvas = $("canvas"),
+      dialog = $("dialog");
+    let o = { ...Motion.defaults },
+      t = 0,
+      last = performance.now(),
+      playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let from = Motion.face(o),
+      changed = 0,
+      previous = "Walk";
+    const expression = () =>
+      Motion.mix(
+        from,
+        Motion.face(o),
+        Motion.smooth(Math.min(1, (performance.now() - changed) / 300)),
+      );
+    function update() {
+      const compare = o.action === "Compare";
+      $("#tag").textContent = compare
+        ? "JUMP STUDY"
+        : "MILO / " + o.action.toUpperCase();
+      $("#compare").textContent = compare
+        ? "Back to character"
+        : "Compare jumps ↗";
+      $("#speed").value = String(o.speed).replace(/^0/, "");
+      for (const b of document.querySelectorAll("nav button")) {
+        b.setAttribute("aria-pressed", o[b.dataset.key] === b.dataset.value);
+        b.disabled = compare && b.dataset.key === "emotion";
+      }
+      for (const input of document.querySelectorAll("label input")) {
+        const k = input.id;
+        input.value = o[k];
+        input.disabled = compare || (k !== "intensity" && o.action !== "Jump");
+        input.previousElementSibling.textContent = input.disabled
+          ? "—"
+          : k === "gravity"
+            ? o[k].toFixed(2) + "×"
+            : Math.round(o[k] * 100) + "%";
+      }
+      $("#play").textContent = playing ? "Ⅱ" : "▶";
+      $("#play").setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+    function buttons(target, key, values) {
+      values.forEach((v) => {
+        const b = document.createElement("button");
+        b.dataset.key = key;
+        b.dataset.value = v;
+        if (key === "emotion") {
+          const [m, e, r, h] = Motion.faces[v];
+          b.innerHTML =
+            '<svg width="30" height="24" viewBox="-20 -16 40 32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"><path d="M-14 ' +
+            (-10 + r / 2) +
+            "L-6 " +
+            (-10 - r / 2) +
+            "M6 " +
+            (-10 - r / 2) +
+            "L14 " +
+            (-10 + r / 2) +
+            "M-10 -4v" +
+            e / 2 +
+            "M10 -4v" +
+            e / 2 +
+            '"/>' +
+            (h
+              ? '<circle cy="9" r="4"/>'
+              : '<path d="M-6 8 Q0 ' + (8 + m * 0.65) + ' 6 8"/>') +
+            "</svg>";
+        }
+        b.append(v);
+        b.onclick = () => {
+          from = expression();
+          changed = performance.now();
+          o[key] = v;
+          update();
+        };
+        $(target).append(b);
+      });
+    }
+    buttons("#actions", "action", ["Idle", "Walk", "Run", "Jump"]);
+    buttons("#faces", "emotion", Object.keys(Motion.faces));
+    for (const [k, name, min, max] of [
+      ["intensity", "Expression strength", 0, 1],
+      ["gravity", "Jump gravity", 0.5, 2],
+      ["bounce", "Squash & stretch", 0, 1],
+    ]) {
+      $("#controls").insertAdjacentHTML(
+        "beforeend",
+        "<label>" +
+          name +
+          '<output></output><input type="range" id="' +
+          k +
+          '" min="' +
+          min +
+          '" max="' +
+          max +
+          '" step=".01"></label>',
+      );
+      $("#" + k).oninput = (e) => {
+        o[k] = +e.target.value;
+        update();
+      };
+    }
+    $("#speed").onchange = (e) => (o.speed = +e.target.value);
+    $("#play").onclick = () => {
+      playing = !playing;
+      update();
+    };
+    function seek(n) {
+      playing = false;
+      t = ((n + 120) % 120) / 120;
+      update();
+    }
+    $("#prev").onclick = () => seek(Math.floor(t * 120 + 1e-7) - 1);
+    $("#next").onclick = () => seek(Math.floor(t * 120 + 1e-7) + 1);
+    $("#time").oninput = (e) => seek(+e.target.value);
+    $("#reset").onclick = () => {
+      o = { ...Motion.defaults };
+      from = Motion.face(o);
+      t = 0;
+      update();
+    };
+    $("#compare").onclick = () => {
+      if (o.action === "Compare") o.action = previous;
+      else {
+        previous = o.action;
+        o.action = "Compare";
+      }
+      update();
+    };
+    function frame(now) {
+      if (playing && !dialog.open)
+        t = (t + ((now - last) * o.speed) / 2000) % 1;
+      last = now;
+      Motion.draw(canvas, t, o, expression());
+      const n = Math.floor(t * 120 + 1e-7) % 120;
+      $("#time").value = n;
+      $("#counter").textContent = String(n + 1).padStart(3, "0") + "/120";
+      requestAnimationFrame(frame);
+    }
+    function show(title, html) {
+      $("#title").textContent = title;
+      $("#body").innerHTML = html;
+      dialog.showModal();
+    }
+    $("#close").onclick = () => dialog.close();
+    const config = () => JSON.stringify(o, null, 2);
+    $("#code").onclick = () => {
+      show(
+        "Embed animation",
+        '<p>Save as HTML beside motion.js from the project.</p><textarea readonly aria-label="Embed code"></textarea><button id="copy">Copy code</button>',
+      );
+      const area = $("textarea");
+      area.value =
+        '<canvas width="800" height="520"></canvas>\n<script src="motion.js"><\/script>\n<script>\nconst stop = Motion.play(document.querySelector("canvas"), ' +
+        config() +
+        ");\n<\/script>";
+      $("#copy").onclick = async (e) => {
+        area.select();
+        try {
+          await navigator.clipboard.writeText(area.value);
+          e.target.textContent = "Copied";
+        } catch {
+          e.target.textContent = "Selected • press Cmd/Ctrl+C";
+        }
+      };
+    };
+    function save(name, blob) {
+      const a = document.createElement("a");
+      a.download = "milo." + name;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+    $("#export").onclick = () => {
+      show(
+        "Export",
+        '<p>Save a looping animation, a transparent frame or the current settings.</p><div class="row"><button id="html" class="dark">Animation HTML</button><button id="png">Frame PNG</button><button id="json">Settings JSON</button></div>',
+      );
+      $("#png").onclick = () => canvas.toBlob((b) => save("png", b));
+      $("#json").onclick = () =>
+        save("json", new Blob([config()], { type: "application/json" }));
+      $("#html").onclick = () => {
+        const source =
+          '<!doctype html><meta charset="utf-8"><title>Milo</title><body style="margin:0;background:#e6e2fc"><canvas width="1200" height="780" style="width:100%;height:100vh;object-fit:contain;display:block"></canvas><script>' +
+          $("#engine").textContent +
+          '\nMotion.play(document.querySelector("canvas"),' +
+          config() +
+          ");<\/script>";
+        save("html", new Blob([source], { type: "text/html" }));
+      };
+    };
+    update();
+    requestAnimationFrame(frame);
+  </script>
+</html>

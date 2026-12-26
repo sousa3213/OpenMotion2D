@@ -1,28 +1,57 @@
-# OpenMotion2D
+# OpenMotion2D · 0.2.0
 
-A zero-dependency JavaScript motion sampler for 2D animation. Early prototype, 0.1.0.
+[Open the motion studio](https://sousa3213.github.io/OpenMotion2D/demo.html)
 
-Open **demo.html** directly in a modern browser. Pause and drag the timeline to compare a linear jump with an expressive jump. Watch the feet stay planted during anticipation and the body compress on landing.
+A small JavaScript animation toolkit and a Canvas playground. Open `demo.html` locally to try it offline. No install or build step.
 
-## Animate a property
+## Try a motion study
 
-Load `motion.js` before your own script, or use `const Motion = require('./motion.js')` in Node.
+1. Choose Jump. Set gravity to 0.5× and pause at frame 61 to see the apex.
+2. Increase gravity to 2× and compare heights. Gravity scales the jump height at a fixed cycle duration. Squash & stretch changes the body proportions.
+3. Switch between expressions. Drag expression strength to zero for a calm face.
+4. Choose Compare jumps to revisit the linear and expressive jump study from v0.1.0.
+
+Each loop has 120 timeline positions. Playback uses elapsed time. Walk and Run are stationary cycles. The studio starts paused if the browser requests reduced motion.
+
+## Export and embed
+
+Export a self-contained HTML loop, a transparent PNG frame or a JSON settings object. The loop starts from frame one. Video encoding and audio are outside this release.
+
+Select Code and save the snippet in an HTML file beside `motion.js`. For example:
+
+```html
+<canvas width="800" height="520"></canvas>
+<script src="motion.js"></script>
+<script>
+  const canvas = document.querySelector("canvas");
+  const stop = Motion.play(canvas, {
+    action: "Run", emotion: "Happy", intensity: 0.8, speed: 1.5
+  });
+  // Call stop() to cancel playback.
+</script>
+```
+
+Pass a parsed JSON export as the second argument to Motion.play. Use Motion.draw(canvas, cycles, options) for manual timing. Use the same 20:13 aspect ratio as the example.
+
+| Option | Supported values |
+| --- | --- |
+| action | Idle, Walk, Run, Jump, Compare |
+| emotion | Calm, Happy, Sad, Angry, Scared, Surprised |
+| speed | 0.25 to 2 (playback multiplier) |
+| intensity, bounce | 0 to 1 |
+| gravity | 0.5 to 2 |
+
+## Numeric tracks
 
 ```js
 const angle = Motion.track([[0, 0], [1, 45], [2, 0]]);
-console.log(angle(0.5)); // 22.5 degrees
+console.log(angle(0.5)); // 22.5
 ```
 
-Each pair is `[time, value]`. Use strictly increasing finite times in any consistent unit. Values clamp outside the track. Pass `Motion.linear` or your own easing function as the second argument instead of the default smoothstep. Sample multiple tracks at the same time to synchronize them.
-
-`Motion.jump(cycles)` returns height in pixels above the baseline, horizontal and vertical scale (`sx`, `sy`) and eye openness (`eye`). Apply scale around the foot position. One cycle repeats every unit. See the Canvas example in demo.html.
+Supply increasing finite time and value pairs. Values clamp outside the track. The default easing is smoothstep. Pass Motion.linear or a custom easing function as the second argument. Motion.jump(cycles) returns height, sx, sy and eye openness.
 
 ## Development
 
-Run `node test.js` with Node 18+. No install or build step. Contributions should include a reproducible example and tests for new behavior.
+Run `node test.js` with Node 18 or later. To update the standalone studio after editing motion.js, run `node sync.js`. Open demo.html and test the three exports. Contributions should include a small reproducible example and regression tests.
 
-## Scope
-
-This version samples numeric tracks and one jump preset. It does not export videos, sync audio or rig characters. Future work: additional presets and a frame export example.
-
-MIT. See LICENSE in the repository.
+MIT. See the repository LICENSE.
