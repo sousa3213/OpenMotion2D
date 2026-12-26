@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>OpenMotion2D / Jump study</title>
+<style>body{background:#101820;color:#f0ede4;font:18px system-ui;margin:9vh auto;width:min(92%,850px)}small{color:#7eeac4;letter-spacing:3px}h1{font-size:clamp(32px,6vw,60px);margin:14px 0}canvas{width:100%;background:#1c2935;border-radius:20px;margin:20px 0}button,select{font:inherit;background:#88ebca;color:#101820;border:none;border-radius:8px;padding:8px 18px}input{width:40%;accent-color:#88ebca}</style>
+<small>OPENMOTION2D / 01</small><h1>One jump, two rhythms.</h1>Compare linear motion with anticipation, stretch and recovery.
+<canvas width=800 height=360></canvas><button id="toggle">Pause</button> <input aria-label="Cycle position" type=range min=0 max=1000 value=0> <select aria-label="Speed"><option value=.25>¼×</option><option value=.5>½×</option><option selected value=1>1×</option></select>
+<script src="motion.js"></script><script>
+const c=document.querySelector('canvas').getContext('2d'), slider=document.querySelector('input'), speed=document.querySelector('select'), btn=document.querySelector('button');
+let t=0,last=performance.now(),playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function play(on){playing=on;btn.textContent=on?'Pause':'Play'}play(playing);
+btn.onclick=()=>play(!playing);slider.oninput=()=>{play(false);t=slider.value/1000};
+function oval(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
+function frame(now){
+ if(playing){t=(t+(now-last)*speed.value/2000)%1;slider.value=t*1000}last=now;c.clearRect(0,0,800,360);
+ for(const x of [200,600]){
+ const lively=x===600, m=lively?Motion.jump(t):{height:118*(1-Math.abs(2*t-1)),sx:1,sy:1,eye:1};
+ oval(x,268,54-m.height/5,7,'#0e161e');c.save();c.translate(x,266-m.height);c.scale(m.sx,m.sy);oval(0,-46,48,46,lively?'#88ebca':'#ffb476');
+ for(const i of [-16,16])oval(i,-51,5,9*m.eye,'#101820');c.beginPath();c.arc(0,-40,11,.35,Math.PI-.35);c.lineWidth=3;c.strokeStyle='#101820';c.stroke();c.restore();c.fillStyle='#eee';c.font='22px system-ui';c.textAlign='center';c.fillText(lively?'Expressive':'Linear',x,320)}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script>
